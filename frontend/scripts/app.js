@@ -174,9 +174,7 @@ async function loadOddieData() {
         "Todavía no se ha recibido una ubicación GPS real de la ESP32.";
     }
 
-    generalMessage.textContent = data.arduinoCloudConnected
-      ? ""
-      : "Aviso: no se pudo consultar Arduino Cloud; se muestran los últimos datos guardados cuando existen.";
+    generalMessage.textContent = "";
     renderAlerts(connected, estadoGps);
   } catch (error) {
     console.error("Error actualizando Oddie:", error);
@@ -247,8 +245,8 @@ trackingSwitch.addEventListener("change", async () => {
       body: JSON.stringify({ rastreoActivo: desiredValue })
     });
     generalMessage.textContent = desiredValue
-      ? "Solicitud de activación enviada a Arduino Cloud."
-      : "Solicitud de desactivación enviada a Arduino Cloud.";
+      ? "Orden guardada. La ESP32 la recibirá en su siguiente consulta."
+      : "Orden de detener el rastreo guardada. La ESP32 la recibirá en su siguiente consulta.";
     // El estado confirmado se vuelve a leer del Thing.
     setTimeout(loadOddieData, 1500);
   } catch (error) {

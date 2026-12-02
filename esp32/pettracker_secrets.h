@@ -1,12 +1,14 @@
 #pragma once
 
-// Debe ser exactamente el mismo valor configurado como DEVICE_SECRET en Render.
-// Usa un secreto aleatorio largo. No subas este archivo a GitHub.
+// Debe coincidir exactamente con DEVICE_SECRET configurado en Render.
+// Genera un valor aleatorio largo y privado; no uses este marcador literal.
 #define PETTRACKER_DEVICE_SECRET "REEMPLAZAR_POR_UN_SECRETO_ALEATORIO_LARGO"
 
-// Pega aquí el certificado CA raíz PEM que valida la cadena TLS del dominio
-// pettracker-ase5.onrender.com. No pegues el certificado hoja del servidor.
-// El certificado debe incluir las líneas BEGIN CERTIFICATE y END CERTIFICATE.
+// Pega el certificado CA raíz PEM que valide el certificado TLS del servidor.
+// No uses setInsecure() ni pegues un certificado hoja no verificado.
 static const char PETTRACKER_ROOT_CA[] PROGMEM = R"EOF(
-REEMPLAZAR_POR_CERTIFICADO_CA_RAIZ_PEM_VERIFICADO
+-----BEGIN CERTIFICATE-----
+PEGAR_AQUI_EL_CERTIFICADO_CA_RAIZ_PEM_VERIFICADO
+-----END CERTIFICATE-----
 )EOF";
+

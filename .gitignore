@@ -1,0 +1,12 @@
+# Credenciales locales de Arduino Cloud y del dispositivo
+esp32/arduino_secrets.h
+esp32/pettracker_secrets.h
+
+# Node.js y Firebase Admin
+backend/node_modules/
+backend/.env
+backend/serviceAccountKey.json
+
+# Certificados y claves privadas
+*.pem
+*.key

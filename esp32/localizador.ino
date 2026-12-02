@@ -240,11 +240,3 @@ void onRastreoActivoChange() {
   trackingReportPending = rastreoActivo ? 1 : 0;
   Serial.println(estadoGps);
 }
-
-
-// Callback requerido por thingProperties.h, generado por Arduino IoT Cloud.
-// Se deja intencionalmente vacío: no se modifica ni se presupone la función
-// de la variable pepadordereversi.
-void onPepadordereversiChange() {
-  // Sin implementación hasta conocer el propósito de esta variable.
-}

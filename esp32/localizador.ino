@@ -1,16 +1,31 @@
-#include "arduino_secrets.h"       // Generado por Arduino Cloud; mantener local.
-#include "thingProperties.h"       // Generado por Arduino Cloud; no reemplazar.
-#include "pettracker_secrets.h"    // Secreto del dispositivo y certificado CA.
+#include <Arduino.h>
+
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+
+// Encabezado HTTPClient del núcleo ESP32.
+// Se utiliza la ruta explícita para evitar el conflicto
+// con ArduinoHttpClient en Windows.
+#include <HTTPClient.h>
 
 #include <TinyGPS++.h>
 #include <cstring>
 #include <cstdio>
-#include <WiFi.h>
-#include <WiFiClientSecure.h>
-#include <HTTPClient.h>
+
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/task.h>
+
+#include "arduino_secrets.h"
+#include "thingProperties.h"
+#include "pettracker_secrets.h"
+
+// Declaración explícita
+bool beginSecureRequest(
+  HTTPClient& http,
+  WiFiClientSecure& client,
+  const char* url
+);
 
 // ---------------- GPS NEO-6M ----------------
 TinyGPSPlus gps;
@@ -61,6 +76,7 @@ bool beginSecureRequest(HTTPClient& http, WiFiClientSecure& client, const char* 
 void postJson(const char* url, const char* jsonBody, const char* operationName) {
   WiFiClientSecure secureClient;
   HTTPClient http;
+
   if (!beginSecureRequest(http, secureClient, url)) {
     Serial.printf("PetTracker: no se pudo iniciar HTTPS (%s).\n", operationName);
     return;
@@ -68,13 +84,22 @@ void postJson(const char* url, const char* jsonBody, const char* operationName) 
 
   http.addHeader("Content-Type", "application/json");
   http.addHeader("x-device-secret", PETTRACKER_DEVICE_SECRET);
-  const int code = http.POST(reinterpret_cast<const uint8_t*>(jsonBody), strlen(jsonBody));
+
+  const int code = http.POST(
+    reinterpret_cast<uint8_t*>(const_cast<char*>(jsonBody)),
+    strlen(jsonBody)
+  );
+
   if (code >= 200 && code < 300) {
     Serial.printf("PetTracker: %s enviado (HTTP %d).\n", operationName, code);
   } else {
     Serial.printf("PetTracker: error enviando %s (HTTP %d).\n", operationName, code);
-    if (code > 0) Serial.println(http.getString());
+
+    if (code > 0) {
+      Serial.println(http.getString());
+    }
   }
+
   http.end();
 }
 
@@ -101,22 +126,65 @@ void sendTrackingState(bool enabled) {
 // Consulta la orden que se haya guardado desde la web.
 // El backend devuelve true, false o null si todavía no existe una orden.
 void pollTrackingCommand() {
+
   WiFiClientSecure secureClient;
   HTTPClient http;
-  if (!beginSecureRequest(http, secureClient, URL_TRACKING)) return;
+
+  if (!beginSecureRequest(http, secureClient, URL_TRACKING)) {
+    Serial.println("PetTracker: no se pudo iniciar la conexión HTTPS.");
+    return;
+  }
 
   http.addHeader("x-device-secret", PETTRACKER_DEVICE_SECRET);
+
+  Serial.println("\n========== PETTRACKER HTTPS ==========");
+  Serial.println("Consultando orden de rastreo...");
+
   const int code = http.GET();
-  if (code >= 200 && code < 300) {
+
+  if (code > 0) {
+
+    Serial.printf("Respuesta HTTP: %d\n", code);
+
     const String response = http.getString();
+
+    Serial.print("Respuesta del servidor: ");
+    Serial.println(response);
+
     if (response.indexOf("\"rastreoActivo\":true") >= 0) {
       remoteTrackingPending = 1;
-    } else if (response.indexOf("\"rastreoActivo\":false") >= 0) {
-      remoteTrackingPending = 0;
+      Serial.println("Orden recibida: ACTIVAR rastreo.");
     }
+    else if (response.indexOf("\"rastreoActivo\":false") >= 0) {
+      remoteTrackingPending = 0;
+      Serial.println("Orden recibida: DETENER rastreo.");
+    }
+    else {
+      Serial.println("No se encontró una orden de rastreo válida.");
+    }
+
   } else {
-    Serial.printf("PetTracker: error consultando orden de rastreo (HTTP %d).\n", code);
+
+    Serial.printf(
+      "Error HTTP: %d | %s\n",
+      code,
+      HTTPClient::errorToString(code).c_str()
+    );
+
+    char sslError[160] = {0};
+
+    const int sslCode = secureClient.lastError(
+      sslError,
+      sizeof(sslError)
+    );
+
+    Serial.printf("Código SSL: %d\n", sslCode);
+    Serial.printf("Detalle SSL: %s\n", sslError);
+
   }
+
+  Serial.println("======================================\n");
+
   http.end();
 }
 
@@ -239,4 +307,10 @@ void onRastreoActivoChange() {
   estadoGps = rastreoActivo ? "Rastreo activado" : "Rastreo detenido";
   trackingReportPending = rastreoActivo ? 1 : 0;
   Serial.println(estadoGps);
+}
+
+
+// Callback de pepadordereversi.
+void onPepadordereversiChange() {
+  // Sin implementación por ahora.
 }
